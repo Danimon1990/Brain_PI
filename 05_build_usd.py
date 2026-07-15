@@ -390,14 +390,21 @@ def build_scene(data, frame_start, frame_end):
     color_primvar.Set(Vt.Vec3fArray(colors))
 
     # -------------------------------------------------------------------
-    # Positions placeholder at frame 0
+    # Positions default value (NOT a time sample)
     # -------------------------------------------------------------------
-    # The real per-frame positions come from the anim sublayer.
-    # We set a static default here so the instancer is valid even if
-    # the anim layer is stripped. This also tells USD the attribute exists.
-    # (The sublayer will override this with time samples.)
+    # USD LESSON — default vs time sample:
+    #   attr.Set(value)        → default value  (no time code, fallback only)
+    #   attr.Set(value, frame) → time sample    (stored at a specific frame)
+    #
+    # If an attribute has ANY time samples in the root layer, USD uses ONLY
+    # that layer's time samples for the whole attribute — sublayer time samples
+    # are completely ignored for that attribute.
+    #
+    # By setting a default (no time code), we give the instancer a valid
+    # fallback if the anim layer is removed, but we don't block the anim
+    # sublayer's 201 time samples from driving the animation.
     restP = data["positions"].astype(np.float32)
-    instancer.GetPositionsAttr().Set(to_vec3f_array(restP), 0)
+    instancer.GetPositionsAttr().Set(to_vec3f_array(restP))   # no frame = default
 
     # -------------------------------------------------------------------
     # Extent for the instancer (covers full dispersed range)
